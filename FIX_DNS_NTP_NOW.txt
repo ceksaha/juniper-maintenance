@@ -1,0 +1,135 @@
+╔═══════════════════════════════════════════════════════════════╗
+║          FIX DNS/NTP - QUICK ACTION GUIDE                     ║
+╚═══════════════════════════════════════════════════════════════╝
+
+📊 STATUS:
+   ✅ IP Address: FIXED (10.241.245.224)
+   ❌ DNS/NTP: STILL N/A (should be: NTP: 10.241.146.11, 10.241.146.12)
+
+🔍 ROOT CAUSE:
+   File logParsers.ts di production BELUM TER-UPDATE
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 QUICK FIX - 3 STEPS:
+
+┌─────────────────────────────────────────────────────────────┐
+│ STEP 1: Verify File Status (SSH)                           │
+└─────────────────────────────────────────────────────────────┘
+
+ssh sijobtek@192.168.7.200
+cd ~/juniper-maintenance
+bash check-logparsers-production.sh
+
+Expected output:
+  ✅ Found 'ipDns' in file
+  ✅ Found 'dnsServers' in file
+  ✅ Found 'ntpServers' in file
+
+If you see ❌, file is NOT updated yet!
+
+┌─────────────────────────────────────────────────────────────┐
+│ STEP 2: Upload File (WinSCP)                                │
+└─────────────────────────────────────────────────────────────┘
+
+IF file is NOT updated:
+
+1. Open WinSCP
+   - Host: 192.168.7.200
+   - User: sijobtek
+   - Pass: adm5wira
+
+2. Navigate to:
+   - Local: d:\juniper-maintenance\src\utils
+   - Remote: /home/sijobtek/juniper-maintenance/src/utils
+
+3. Upload file:
+   ⭐ logParsers.ts
+
+4. Also upload (if not done yet):
+   - check-logparsers-production.sh (to home directory)
+
+┌─────────────────────────────────────────────────────────────┐
+│ STEP 3: Rebuild & Test (SSH)                               │
+└─────────────────────────────────────────────────────────────┘
+
+ssh sijobtek@192.168.7.200
+cd ~/juniper-maintenance
+
+# Rebuild
+npm run build
+
+# Restart
+pm2 restart juniper-app
+
+# Check logs
+pm2 logs juniper-app --lines 20
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ TESTING:
+
+1. Open browser
+2. Login as Engineer
+3. Generate NEW report for SW-KPPBC-TjPriok
+   (IMPORTANT: Generate NEW, don't use saved report!)
+4. Verify:
+   ✅ IP DNS / NTP: NTP: 10.241.146.11, 10.241.146.12
+   ✅ IP Address: 10.241.245.224
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🔍 TROUBLESHOOTING:
+
+Issue: Still shows N/A after rebuild
+Solution:
+  1. Clear browser cache (Ctrl+Shift+Delete)
+  2. Hard refresh (Ctrl+F5)
+  3. Generate NEW report (don't use old saved report)
+  4. Verify file was actually uploaded:
+     ssh sijobtek@192.168.7.200
+     cat ~/juniper-maintenance/src/utils/logParsers.ts | grep "ipDns"
+
+Issue: Build failed
+Solution:
+  cd ~/juniper-maintenance
+  rm -rf .next node_modules
+  npm install
+  npm run build
+  pm2 restart juniper-app
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📝 CHECKLIST:
+
+Pre-Upload:
+  [ ] Verify local file has DNS/NTP parsing code
+  [ ] Connect to server via SSH
+  [ ] Run check-logparsers-production.sh
+
+Upload:
+  [ ] Upload logParsers.ts via WinSCP
+  [ ] Upload check-logparsers-production.sh (if needed)
+
+Post-Upload:
+  [ ] Run npm run build
+  [ ] Restart PM2
+  [ ] Check PM2 logs (no errors)
+  [ ] Clear browser cache
+  [ ] Generate NEW report
+  [ ] Verify DNS/NTP displays correctly
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✨ EXPECTED FINAL RESULT:
+
+╔═══════════════════════════════════════════════════════════╗
+║ System Information                                        ║
+╠═══════════════════════════════════════════════════════════╣
+║ Hostname:     UBIBAKAR-TEMP                               ║
+║ IP DNS / NTP: NTP: 10.241.146.11, 10.241.146.12  ✅      ║
+║ IP Address:   10.241.245.224                      ✅      ║
+║ Junos OS:     23.4R2-S4.11                                ║
+╚═══════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

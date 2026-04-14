@@ -1,0 +1,74 @@
+===============================================
+FILES TO UPLOAD TO PRODUCTION SERVER
+Server: 192.168.7.200
+User: sijobtek
+Method: WinSCP
+===============================================
+
+CRITICAL FILES (Must Upload):
+-----------------------------
+
+1. DNS/NTP & IP Address Parser Fix (IMPORTANT!):
+   src/utils/logParsers.ts
+
+2. PDF Export Fix:
+   src/utils/pdfExport2.ts
+
+3. Upload Photo Feature:
+   src/pages/api/users/upload-photo.ts
+
+4. Serial Reader Implementation:
+   src/components/SerialReader.tsx
+   src/components/DeviceListProduction.tsx
+   src/pages/dashboard/engineer.tsx
+   src/pages/api/logs.ts
+
+5. Other Fixes:
+   src/components/MaintenanceScheduler.tsx
+   src/pages/api/auth/login.ts
+
+
+OPTIONAL (Upload if changed):
+-----------------------------
+   package.json
+   package-lock.json
+   .env (if environment variables changed)
+
+
+FOLDERS TO CREATE (if not exist):
+---------------------------------
+   public/uploads/
+
+
+AFTER UPLOAD, RUN ON SERVER:
+----------------------------
+1. ssh sijobtek@192.168.7.200
+2. cd ~/juniper-maintenance (or your app path)
+3. npm install --production
+4. npm run build
+5. pm2 restart juniper-app
+6. pm2 logs juniper-app
+
+
+QUICK WINSCP STEPS:
+------------------
+1. Open WinSCP
+2. New Site:
+   - File Protocol: SFTP
+   - Host: 192.168.7.200
+   - Port: 22
+   - Username: sijobtek
+   - Password: adm5wira
+3. Click "Login"
+4. Navigate to app folder (both sides)
+5. Drag & drop files from left (local) to right (server)
+6. Confirm overwrite
+7. Done!
+
+
+BACKUP FIRST (IMPORTANT!):
+-------------------------
+Before uploading, backup production:
+ssh sijobtek@192.168.7.200
+cd ~
+cp -r juniper-maintenance juniper-maintenance-backup-$(date +%Y%m%d)

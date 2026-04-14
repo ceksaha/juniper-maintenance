@@ -1,0 +1,81 @@
+===============================================
+UPDATE FILES - DNS/NTP & IP ADDRESS FIX
+Server: 192.168.7.200
+User: sijobtek
+Method: WinSCP
+===============================================
+
+MASALAH:
+--------
+DNS/NTP dan IP Address menampilkan "N/A" di production
+
+PENYEBAB:
+---------
+File logParsers.ts di production belum ter-update dengan parser terbaru
+
+SOLUSI - FILES TO UPLOAD:
+-------------------------
+
+✅ CRITICAL FILE (MUST UPLOAD):
+   src/utils/logParsers.ts
+
+✅ ADDITIONAL FILES (from previous list):
+   src/utils/pdfExport2.ts
+   src/pages/api/users/upload-photo.ts
+   src/components/SerialReader.tsx
+   src/components/DeviceListProduction.tsx
+   src/pages/dashboard/engineer.tsx
+   src/pages/api/logs.ts
+   src/components/MaintenanceScheduler.tsx
+   src/pages/api/auth/login.ts
+
+
+WINSCP UPLOAD STEPS:
+-------------------
+1. Open WinSCP
+2. Connect to: 192.168.7.200
+   - User: sijobtek
+   - Pass: adm5wira
+3. Navigate to: /home/sijobtek/juniper-maintenance
+4. Upload file: src/utils/logParsers.ts
+5. Upload other files from the list above
+
+
+AFTER UPLOAD - RUN ON SERVER:
+-----------------------------
+ssh sijobtek@192.168.7.200
+
+cd ~/juniper-maintenance
+
+# Rebuild production
+npm run build
+
+# Restart application
+pm2 restart juniper-app
+
+# Check logs
+pm2 logs juniper-app --lines 20
+
+
+VERIFICATION:
+------------
+1. Access application in browser
+2. Login as Engineer
+3. Generate new report for device
+4. Check if DNS/NTP shows: "NTP: 10.241.146.11, 10.241.146.12"
+5. Check if IP Address shows: "10.241.245.224"
+
+
+EXPECTED RESULT:
+---------------
+✅ IP DNS/NTP: NTP: 10.241.146.11, 10.241.146.12
+✅ IP Address: 10.241.245.224
+
+(Instead of "N/A")
+
+
+NOTES:
+------
+- Parser sudah ditest dan BERHASIL di local
+- Data DNS/NTP dan IP Address sudah ada di database
+- Hanya perlu update file logParsers.ts dan rebuild

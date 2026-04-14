@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model commandtemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  command     String   @db.Text
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime
+}
+
+model device {
+  id             Int           @id @default(autoincrement())
+  name           String
+  ipAddress      String        @default("127.0.0.1")
+  username       String        @default("admin")
+  password       String?
+  port           String        @default("22")
+  connectionType String        @default("SSH")
+  status         String
+  type           String
+  location       String?
+  serialNumber   String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime
+  userId         Int?
+  user           user?         @relation(fields: [userId], references: [id], map: "Device_userId_fkey")
+  log            log[]
+  maintenance    maintenance[]
+  report         report[]
+
+  @@index([userId], map: "Device_userId_fkey")
+}
+
+model log {
+  id        Int      @id @default(autoincrement())
+  deviceId  Int
+  content   String   @db.LongText
+  command   String?
+  createdAt DateTime @default(now())
+  device    device   @relation(fields: [deviceId], references: [id], map: "Log_deviceId_fkey")
+
+  @@index([deviceId], map: "Log_deviceId_fkey")
+}
+
+model maintenance {
+  id        Int      @id @default(autoincrement())
+  deviceId  Int
+  scheduled DateTime
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  device    device   @relation(fields: [deviceId], references: [id], map: "Maintenance_deviceId_fkey")
+
+  @@index([deviceId], map: "Maintenance_deviceId_fkey")
+}
+
+model maintenancetarget {
+  id        Int      @id @default(autoincrement())
+  location  String
+  month     Int
+  year      Int
+  createdAt DateTime @default(now())
+  userId    Int?
+  user      user?    @relation(fields: [userId], references: [id], map: "MaintenanceTarget_userId_fkey")
+
+  @@unique([location, month, year], map: "MaintenanceTarget_location_month_year_key")
+  @@index([userId], map: "MaintenanceTarget_userId_fkey")
+}
+
+model report {
+  id        Int      @id @default(autoincrement())
+  deviceId  Int?
+  filePath  String?
+  createdAt DateTime @default(now())
+  data      String?  @db.LongText
+  type      String   @default("site_report")
+  userId    Int?
+  device    device?  @relation(fields: [deviceId], references: [id], map: "Report_deviceId_fkey")
+  user      user?    @relation(fields: [userId], references: [id], map: "Report_userId_fkey")
+
+  @@index([deviceId], map: "Report_deviceId_fkey")
+  @@index([userId], map: "Report_userId_fkey")
+}
+
+model user {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  role      String   @default("engineer")
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  photoUrl  String?
+  device    device[]
+  report    report[]
+  maintenancetarget maintenancetarget[]
+}

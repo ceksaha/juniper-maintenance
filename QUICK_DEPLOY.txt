@@ -1,0 +1,79 @@
+╔═══════════════════════════════════════════════════════════════╗
+║           DEPLOYMENT QUICK REFERENCE CARD                     ║
+║                  DNS/NTP & IP FIX                             ║
+╚═══════════════════════════════════════════════════════════════╝
+
+📋 PROBLEM:
+   DNS/NTP dan IP Address menampilkan "N/A"
+
+🔧 SOLUTION:
+   Upload file logParsers.ts yang sudah diperbaiki
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 DEPLOYMENT - 3 LANGKAH MUDAH:
+
+┌─────────────────────────────────────────────────────────────┐
+│ STEP 1: BACKUP (SSH)                                        │
+└─────────────────────────────────────────────────────────────┘
+ssh sijobtek@192.168.7.200
+cp -r juniper-maintenance juniper-maintenance-backup-$(date +%Y%m%d)
+exit
+
+┌─────────────────────────────────────────────────────────────┐
+│ STEP 2: UPLOAD FILES (WinSCP)                               │
+└─────────────────────────────────────────────────────────────┘
+Host: 192.168.7.200
+User: sijobtek
+Pass: adm5wira
+
+Upload 10 files:
+  ⭐ src/utils/logParsers.ts (PENTING!)
+  ✓ src/utils/pdfExport2.ts
+  ✓ src/pages/api/users/upload-photo.ts
+  ✓ src/components/SerialReader.tsx
+  ✓ src/components/DeviceListProduction.tsx
+  ✓ src/pages/dashboard/engineer.tsx
+  ✓ src/pages/api/logs.ts
+  ✓ src/components/MaintenanceScheduler.tsx
+  ✓ src/pages/api/auth/login.ts
+  ✓ deploy-production.sh
+
+┌─────────────────────────────────────────────────────────────┐
+│ STEP 3: REBUILD & RESTART (SSH)                            │
+└─────────────────────────────────────────────────────────────┘
+ssh sijobtek@192.168.7.200
+cd ~/juniper-maintenance
+./deploy-production.sh
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ TESTING:
+
+1. Buka browser → http://192.168.7.200:3000
+2. Login as Engineer
+3. Generate report untuk device SW-KPPBC-TjPriok
+4. Verify:
+   ✓ IP DNS/NTP: NTP: 10.241.146.11, 10.241.146.12
+   ✓ IP Address: 10.241.245.224
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📚 DETAILED GUIDES:
+   - DEPLOYMENT_SUMMARY.md (Lengkap!)
+   - PANDUAN_DEPLOYMENT.md (Bahasa Indonesia)
+   - FIX_DNS_IP_PRODUCTION.txt (Quick fix)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚨 ROLLBACK (if needed):
+ssh sijobtek@192.168.7.200
+pm2 stop juniper-app
+rm -rf juniper-maintenance
+cp -r juniper-maintenance-backup-YYYYMMDD juniper-maintenance
+cd juniper-maintenance
+pm2 restart juniper-app
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✨ SIAP DEPLOY! ✨

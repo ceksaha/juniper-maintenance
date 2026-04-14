@@ -1,0 +1,185 @@
+╔═══════════════════════════════════════════════════════════════╗
+║              FIX LOGIN ERROR - QUICK GUIDE                    ║
+╚═══════════════════════════════════════════════════════════════╝
+
+🚨 PROBLEM: Login still fails after Prisma generate
+
+🔍 MOST LIKELY CAUSE: JWT_SECRET missing or empty in .env
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 SOLUTION 1: Check & Fix .env File (RECOMMENDED)
+
+┌─────────────────────────────────────────────────────────────┐
+│ Upload & Run check-env.sh                                   │
+└─────────────────────────────────────────────────────────────┘
+
+1. Upload check-env.sh via WinSCP to server
+
+2. SSH to server:
+   ssh sijobtek@192.168.7.200
+   cd ~/juniper-maintenance
+
+3. Run script:
+   chmod +x check-env.sh
+   bash check-env.sh
+
+4. If script adds/fixes JWT_SECRET, restart:
+   pm2 restart juniper-app
+
+5. Test login again
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 SOLUTION 2: Manual Fix .env
+
+┌─────────────────────────────────────────────────────────────┐
+│ Manually check and edit .env file                          │
+└─────────────────────────────────────────────────────────────┘
+
+ssh sijobtek@192.168.7.200
+cd ~/juniper-maintenance
+
+# Check if .env exists
+ls -la .env
+
+# View .env content
+cat .env
+
+# If JWT_SECRET is missing or empty, edit:
+nano .env
+
+# Add or fix this line:
+JWT_SECRET="your-secret-key-minimum-32-characters-long-random-string"
+
+# Or generate random secret:
+openssl rand -base64 32
+
+# Copy the output and add to .env:
+JWT_SECRET="<paste-the-random-string-here>"
+
+# Save: Ctrl+O, Enter, Ctrl+X
+
+# Restart:
+pm2 restart juniper-app
+
+# Test login
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 SOLUTION 3: Check PM2 Logs for Specific Error
+
+┌─────────────────────────────────────────────────────────────┐
+│ See what error is thrown when you try to login             │
+└─────────────────────────────────────────────────────────────┘
+
+# In one terminal, watch logs:
+ssh sijobtek@192.168.7.200
+pm2 logs juniper-app
+
+# In browser, try to login
+
+# Look for errors like:
+#   - "JWT_SECRET is not defined"
+#   - "Invalid credentials"
+#   - "Database error"
+#   - "Cannot find user"
+
+# Screenshot the error and send to me
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 SOLUTION 4: Check Browser Console
+
+┌─────────────────────────────────────────────────────────────┐
+│ Check for frontend errors                                  │
+└─────────────────────────────────────────────────────────────┘
+
+1. Open browser (Chrome/Edge)
+2. Press F12 to open Developer Tools
+3. Go to "Console" tab
+4. Try to login
+5. Look for red errors
+6. Screenshot and send to me
+
+Common errors:
+  - "401 Unauthorized" → Wrong credentials or JWT issue
+  - "500 Internal Server Error" → Backend error
+  - "Network error" → Can't reach server
+  - "CORS error" → Cross-origin issue
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 SOLUTION 5: Test with Correct Credentials
+
+┌─────────────────────────────────────────────────────────────┐
+│ Make sure you're using the right username/password        │
+└─────────────────────────────────────────────────────────────┘
+
+# Check what users exist in database:
+ssh sijobtek@192.168.7.200
+cd ~/juniper-maintenance
+
+node -e "
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+prisma.user.findMany({ select: { username: true, role: true } })
+  .then(users => {
+    console.log('Available users:');
+    users.forEach(u => console.log('  -', u.username, '(' + u.role + ')'));
+    prisma.\$disconnect();
+  });
+"
+
+# Try logging in with one of these usernames
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 SOLUTION 6: Emergency Rollback
+
+┌─────────────────────────────────────────────────────────────┐
+│ If nothing works, rollback to backup                       │
+└─────────────────────────────────────────────────────────────┘
+
+ssh sijobtek@192.168.7.200
+
+# Upload emergency-rollback.sh via WinSCP first
+
+chmod +x emergency-rollback.sh
+./emergency-rollback.sh
+
+# Enter backup date (YYYYMMDD format)
+# Example: 20251204
+
+# This will restore from backup and restart
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 DIAGNOSTIC CHECKLIST:
+
+Please provide:
+
+[ ] Screenshot of error message when login fails
+[ ] Screenshot of browser console (F12 → Console tab)
+[ ] Output of: pm2 logs juniper-app --lines 30
+[ ] Output of: cat ~/juniper-maintenance/.env (mask passwords!)
+[ ] Username you're trying to login with
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 RECOMMENDED ACTION NOW:
+
+STEP 1: Run check-env.sh
+  bash check-env.sh
+
+STEP 2: If JWT_SECRET was added/fixed, restart
+  pm2 restart juniper-app
+
+STEP 3: Watch logs while testing login
+  pm2 logs juniper-app
+
+STEP 4: Try login and screenshot any errors
+
+STEP 5: Send screenshots to me for diagnosis
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

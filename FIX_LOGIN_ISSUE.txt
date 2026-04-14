@@ -1,0 +1,199 @@
+╔═══════════════════════════════════════════════════════════════╗
+║            QUICK FIX - LOGIN ISSUE AFTER REBUILD              ║
+╚═══════════════════════════════════════════════════════════════╝
+
+🚨 PROBLEM: Cannot login after nuclear rebuild
+
+🔍 POSSIBLE CAUSES:
+   1. PM2 application crashed
+   2. .env file missing or corrupted
+   3. Database connection issue
+   4. Build error not visible
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 QUICK FIX - OPTION 1: Check & Restart
+
+┌─────────────────────────────────────────────────────────────┐
+│ Step 1: Check PM2 Status                                    │
+└─────────────────────────────────────────────────────────────┘
+
+ssh sijobtek@192.168.7.200
+cd ~/juniper-maintenance
+
+# Check PM2 status
+pm2 status
+
+# Check logs
+pm2 logs juniper-app --lines 30
+
+Look for errors like:
+  - "Error: Cannot find module"
+  - "DATABASE_URL not found"
+  - "JWT_SECRET not found"
+  - "Port already in use"
+
+┌─────────────────────────────────────────────────────────────┐
+│ Step 2: Restart Application                                │
+└─────────────────────────────────────────────────────────────┘
+
+# Stop
+pm2 stop juniper-app
+
+# Delete from PM2
+pm2 delete juniper-app
+
+# Start fresh
+pm2 start npm --name "juniper-app" -- start
+
+# Save
+pm2 save
+
+# Check status
+pm2 status
+
+# Check logs
+pm2 logs juniper-app --lines 20
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 QUICK FIX - OPTION 2: Verify .env File
+
+┌─────────────────────────────────────────────────────────────┐
+│ Check if .env exists and has required variables            │
+└─────────────────────────────────────────────────────────────┘
+
+cd ~/juniper-maintenance
+
+# Check if .env exists
+ls -la .env
+
+# View .env content (be careful, contains secrets!)
+cat .env
+
+Required variables:
+  ✅ DATABASE_URL="mysql://..."
+  ✅ JWT_SECRET="your-secret-key"
+
+If missing, create/edit .env:
+  nano .env
+
+Add:
+  DATABASE_URL="mysql://user:password@localhost:3306/database_name"
+  JWT_SECRET="your-secret-key-here"
+
+Save: Ctrl+O, Enter, Ctrl+X
+
+Then restart:
+  pm2 restart juniper-app
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 QUICK FIX - OPTION 3: Check Database Connection
+
+┌─────────────────────────────────────────────────────────────┐
+│ Test database connection                                    │
+└─────────────────────────────────────────────────────────────┘
+
+cd ~/juniper-maintenance
+
+# Test Prisma connection
+npx prisma db pull
+
+If error:
+  - Check DATABASE_URL in .env
+  - Check MySQL is running: systemctl status mysql
+  - Check database exists
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 QUICK FIX - OPTION 4: Rollback to Backup
+
+┌─────────────────────────────────────────────────────────────┐
+│ If nothing works, restore from backup                      │
+└─────────────────────────────────────────────────────────────┘
+
+ssh sijobtek@192.168.7.200
+
+# Stop current app
+pm2 stop juniper-app
+
+# List backups
+ls -la ~ | grep juniper-maintenance-backup
+
+# Restore from backup (replace DATE with actual date)
+cd ~
+rm -rf juniper-maintenance
+cp -r juniper-maintenance-backup-YYYYMMDD juniper-maintenance
+
+# Restart
+cd juniper-maintenance
+pm2 restart juniper-app
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🔍 DIAGNOSTIC SCRIPT
+
+Upload & run this for detailed diagnosis:
+
+ssh sijobtek@192.168.7.200
+cd ~/juniper-maintenance
+bash diagnose-login.sh
+
+This will check:
+  - PM2 status
+  - Recent logs
+  - .env file
+  - Database connection
+  - Login API file
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 COMMON ERRORS & SOLUTIONS:
+
+Error: "Cannot find module '@prisma/client'"
+Solution:
+  cd ~/juniper-maintenance
+  npm install
+  npx prisma generate
+  pm2 restart juniper-app
+
+Error: "JWT_SECRET is not defined"
+Solution:
+  Add JWT_SECRET to .env file
+  pm2 restart juniper-app
+
+Error: "Port 3000 already in use"
+Solution:
+  pm2 delete juniper-app
+  pm2 start npm --name "juniper-app" -- start
+
+Error: "Database connection failed"
+Solution:
+  Check DATABASE_URL in .env
+  Check MySQL is running
+  npx prisma db push
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 RECOMMENDED ACTION:
+
+STEP 1: Run diagnostic
+  bash diagnose-login.sh
+
+STEP 2: Based on diagnostic, choose:
+  - If PM2 crashed → Restart (Option 1)
+  - If .env missing → Fix .env (Option 2)
+  - If database error → Fix database (Option 3)
+  - If nothing works → Rollback (Option 4)
+
+STEP 3: Test login again
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📞 NEED HELP?
+
+Please run:
+  pm2 logs juniper-app --lines 50
+
+And send me the output/screenshot!
